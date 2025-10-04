@@ -896,7 +896,9 @@ export default function TaxTransitionAnalyzer() {
                 <tr className="border-b border-slate-200">
                   <th className="text-left py-2 px-2 text-sm font-medium text-slate-700">Sleeve Name</th>
                   <th className="text-left py-2 px-2 text-sm font-medium text-slate-700">Abbreviation</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Target Weight</th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-24 text-right">Target Weight</div>
+                  </th>
                   <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Target Value</th>
                   <th className="py-2 px-2"></th>
                 </tr>
@@ -969,13 +971,23 @@ export default function TaxTransitionAnalyzer() {
               <thead>
                 <tr className="border-b border-slate-200">
                   <th className="text-left py-2 px-2 text-sm font-medium text-slate-700">Ticker</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Shares</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Cost Basis</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Current Price</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Gain/Loss</th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-24 text-right">Shares</div>
+                  </th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-20 text-right">Cost Basis</div>
+                  </th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-20 text-right">Current Price</div>
+                  </th>
+                  <th className="text-left py-2 px-2 text-sm font-medium text-slate-700">Gain/Loss</th>
                   <th className="text-center py-2 px-2 text-sm font-medium text-slate-700">Restricted</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Market Value ($)</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Gain/Loss ($)</th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-28 text-right">Market Value ($)</div>
+                  </th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">
+                    <div className="w-28 text-right">Gain/Loss ($)</div>
+                  </th>
                   <th className="text-center py-2 px-2 text-sm font-medium text-slate-700"></th>
                 </tr>
               </thead>
@@ -1045,7 +1057,7 @@ export default function TaxTransitionAnalyzer() {
                             const newCurrentPrice = holding.shares > 0 ? newMarketValue / holding.shares : 0;
                             updateHolding(idx, 'currentPrice', newCurrentPrice);
                           }}
-                          className="w-24 px-2 py-1 border border-slate-300 rounded text-sm text-right"
+                          className="w-28 px-2 py-1 border border-slate-300 rounded text-sm text-right"
                         />
                       </td>
                       <td className={`py-2 px-2 text-right text-sm font-medium ${gainLoss >= 0 ? 'text-green-600' : 'text-red-600'}`}>
