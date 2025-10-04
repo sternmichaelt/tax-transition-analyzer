@@ -5,7 +5,7 @@ export default function TaxTransitionAnalyzer() {
   const [clientName, setClientName] = useState('Client Name');
   const [advisorName, setAdvisorName] = useState('Advisor Name');
   const [proposalTitle, setProposalTitle] = useState('Investment Strategy Proposal');
-  const [portfolioValue, setPortfolioValue] = useState(6670131);
+  const [portfolioValue, setPortfolioValue] = useState(1000000);
   const [stcgRate, setStcgRate] = useState(0.37);
   const [ltcgRate, setLtcgRate] = useState(0.20);
   
@@ -972,11 +972,11 @@ export default function TaxTransitionAnalyzer() {
                   <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Shares</th>
                   <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Cost Basis</th>
                   <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Current Price</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Days Held</th>
-                  <th className="text-center py-2 px-2 text-sm font-medium text-slate-700">Restricted</th>
-                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Market Value</th>
                   <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Gain/Loss</th>
-                  <th className="py-2 px-2"></th>
+                  <th className="text-center py-2 px-2 text-sm font-medium text-slate-700">Restricted</th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Market Value ($)</th>
+                  <th className="text-right py-2 px-2 text-sm font-medium text-slate-700">Gain/Loss ($)</th>
+                  <th className="text-center py-2 px-2 text-sm font-medium text-slate-700"></th>
                 </tr>
               </thead>
               <tbody>
@@ -1017,13 +1017,16 @@ export default function TaxTransitionAnalyzer() {
                           className="w-20 px-2 py-1 border border-slate-300 rounded text-sm text-right"
                         />
                       </td>
-                      <td className="py-2 px-2">
-                        <input
-                          type="number"
-                          value={holding.daysHeld}
-                          onChange={(e) => updateHolding(idx, 'daysHeld', Number(e.target.value))}
-                          className="w-20 px-2 py-1 border border-slate-300 rounded text-sm text-right"
-                        />
+                      <td className="py-2 px-2 text-right text-sm font-medium">
+                        {holding.daysHeld >= 365 ? (
+                          <span className={`font-semibold ${gainLoss >= 0 ? 'text-black' : 'text-red-600'}`}>
+                            LT {gainLoss >= 0 ? 'Gain' : 'Loss'}
+                          </span>
+                        ) : (
+                          <span className={`font-semibold ${gainLoss >= 0 ? 'text-black' : 'text-red-600'}`}>
+                            ST {gainLoss >= 0 ? 'Gain' : 'Loss'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 px-2 text-center">
                         <input
@@ -1033,8 +1036,17 @@ export default function TaxTransitionAnalyzer() {
                           className="w-4 h-4"
                         />
                       </td>
-                      <td className="py-2 px-2 text-right text-sm font-medium">
-                        ${marketValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                      <td className="py-2 px-2">
+                        <input
+                          type="number"
+                          value={marketValue}
+                          onChange={(e) => {
+                            const newMarketValue = Number(e.target.value);
+                            const newCurrentPrice = holding.shares > 0 ? newMarketValue / holding.shares : 0;
+                            updateHolding(idx, 'currentPrice', newCurrentPrice);
+                          }}
+                          className="w-24 px-2 py-1 border border-slate-300 rounded text-sm text-right"
+                        />
                       </td>
                       <td className={`py-2 px-2 text-right text-sm font-medium ${gainLoss >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                         ${gainLoss.toLocaleString(undefined, { maximumFractionDigits: 0 })}
