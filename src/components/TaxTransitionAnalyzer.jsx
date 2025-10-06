@@ -38,6 +38,73 @@ export default function TaxTransitionAnalyzer() {
   const [analysisResult, setAnalysisResult] = useState(null);
   const [showReport, setShowReport] = useState(false);
 
+  // Simple mappings for demo classification
+  const getAssetClassForTicker = (ticker) => {
+    const t = (ticker || '').toUpperCase();
+    if (["VEA", "DIHP"].includes(t)) return "International Equity";
+    if (["DFIV", "DFIC", "IMTM"].includes(t)) return "US Equity";
+    if (["T", "ET", "EPD"].includes(t)) return "Income / MLP";
+    if (t === "DFIC") return "US Equity";
+    return "US Equity"; // default
+  };
+
+  const getCategoryForTicker = (ticker) => {
+    const t = (ticker || '').toUpperCase();
+    if (t === "VEA") return "Intl Developed";
+    if (t === "DIHP") return "Intl Small/Value";
+    if (["DFIV", "DFIC"].includes(t)) return "US Small/Value";
+    if (t === "IMTM") return "US Momentum";
+    if (t === "T") return "Telecom";
+    if (["ET", "EPD"].includes(t)) return "Energy / MLP";
+    if (["AMZN", "GOOGL"].includes(t)) return "US Large Growth";
+    return "US Equity";
+  };
+
+  const getAssetClassForSleeve = (sleeveName) => {
+    const s = (sleeveName || '').toLowerCase();
+    if (s.includes('bond')) return "Fixed Income";
+    if (s.includes("emerging") || s.includes("developed")) return "International Equity";
+    return "US Equity";
+  };
+
+  const getCategoryForSleeve = (sleeveName) => {
+    const s = (sleeveName || '').toLowerCase();
+    if (s.includes('large')) return "US Large Cap";
+    if (s.includes('small')) return "US Small Cap";
+    if (s.includes('short') && s.includes('bond')) return "Short Duration Bonds";
+    if (s.includes('developed')) return "Intl Developed";
+    if (s.includes('emerging')) return "Intl Emerging";
+    return "Core";
+  };
+
+  const palette = ["#2563EB", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#14B8A6", "#EC4899"];
+
+  const renderPie = (segments) => {
+    const size = 140;
+    const radius = size / 2;
+    const cx = radius;
+    const cy = radius;
+    let cumulative = 0;
+    const total = segments.reduce((s, seg) => s + seg.value, 0) || 1;
+    const paths = segments.map((seg, idx) => {
+      const startAngle = (cumulative / total) * 2 * Math.PI;
+      cumulative += seg.value;
+      const endAngle = (cumulative / total) * 2 * Math.PI;
+      const largeArc = endAngle - startAngle > Math.PI ? 1 : 0;
+      const x1 = cx + radius * Math.cos(startAngle);
+      const y1 = cy + radius * Math.sin(startAngle);
+      const x2 = cx + radius * Math.cos(endAngle);
+      const y2 = cy + radius * Math.sin(endAngle);
+      const d = `M ${cx} ${cy} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+      return (
+        <path key={idx} d={d} fill={seg.color || palette[idx % palette.length]} />
+      );
+    });
+    return (
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>{paths}</svg>
+    );
+  };
+
   const addTargetSleeve = () => {
     setTargetModel([...targetModel, { sleeve: '', abbrev: '', targetWeight: 0 }]);
   };
@@ -412,6 +479,116 @@ export default function TaxTransitionAnalyzer() {
                 ))}
               </tbody>
             </table>
+          </div>
+
+          {/* Current vs Proposed Portfolio Overview */}
+          <div className="mb-8">
+            <h2 className="text-xl font-bold text-gray-900 mb-4 pb-2 border-b-2 border-gray-300">
+              Current vs Proposed Portfolio
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Current Portfolio Side */}
+              <div className="border rounded p-4">
+                <h3 className="text-lg font-semibold text-red-700 mb-3">Current Portfolio</h3>
+                <div className="flex gap-4 items-start">
+                  {(() => {
+                    const segments = Object.values(currentHoldings.reduce((acc, h) => {
+                      const cls = getAssetClassForTicker(h.ticker);
+                      const value = h.shares * h.currentPrice;
+                      acc[cls] = acc[cls] || { label: cls, value: 0 };
+                      acc[cls].value += value;
+                      return acc;
+                    }, {}));
+                    return (
+                      <>
+                        <div>{renderPie(segments)}</div>
+                        <div className="ml-4 text-xs">
+                          {segments.map((s, i) => (
+                            <div key={i} className="flex items-center gap-2 mb-1">
+                              <span className="inline-block w-3 h-3 rounded" style={{ backgroundColor: palette[i % palette.length] }}></span>
+                              <span className="text-slate-700">{s.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+                <table className="w-full text-xs mt-3">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="text-left p-2">Holding</th>
+                      <th className="text-left p-2">Asset Class</th>
+                      <th className="text-left p-2">Category</th>
+                      <th className="text-right p-2">Weight %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentHoldings.map((h, i) => {
+                      const value = h.shares * h.currentPrice;
+                      const weight = portfolioValue > 0 ? (value / portfolioValue) * 100 : 0;
+                      return (
+                        <tr key={i} className="border-b">
+                          <td className="p-2">{h.ticker}</td>
+                          <td className="p-2">{getAssetClassForTicker(h.ticker)}</td>
+                          <td className="p-2">{getCategoryForTicker(h.ticker)}</td>
+                          <td className="p-2 text-right">{weight.toFixed(1)}%</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Proposed Portfolio Side */}
+              <div className="border rounded p-4">
+                <h3 className="text-lg font-semibold text-green-700 mb-3">Proposed Portfolio</h3>
+                <div className="flex gap-4 items-start">
+                  {(() => {
+                    const segments = Object.values(targetModel.reduce((acc, s) => {
+                      const cls = getAssetClassForSleeve(s.sleeve);
+                      const value = s.targetWeight * portfolioValue;
+                      acc[cls] = acc[cls] || { label: cls, value: 0 };
+                      acc[cls].value += value;
+                      return acc;
+                    }, {}));
+                    return (
+                      <>
+                        <div>{renderPie(segments)}</div>
+                        <div className="ml-4 text-xs">
+                          {segments.map((s, i) => (
+                            <div key={i} className="flex items-center gap-2 mb-1">
+                              <span className="inline-block w-3 h-3 rounded" style={{ backgroundColor: palette[i % palette.length] }}></span>
+                              <span className="text-slate-700">{s.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+                <table className="w-full text-xs mt-3">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="text-left p-2">Sleeve</th>
+                      <th className="text-left p-2">Asset Class</th>
+                      <th className="text-left p-2">Category</th>
+                      <th className="text-right p-2">Target %</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {targetModel.map((s, i) => (
+                      <tr key={i} className="border-b">
+                        <td className="p-2">{s.abbrev}</td>
+                        <td className="p-2">{getAssetClassForSleeve(s.sleeve)}</td>
+                        <td className="p-2">{getCategoryForSleeve(s.sleeve)}</td>
+                        <td className="p-2 text-right">{(s.targetWeight * 100).toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           {/* Tracking Error vs Tax Cost Analysis */}
